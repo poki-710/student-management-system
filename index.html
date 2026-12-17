@@ -1,0 +1,194 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Management System | Festus Pokodou</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Arial,sans-serif;background:#f4f6fb;color:#172033}
+header{background:#172554;color:white;padding:24px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h1{margin:0;font-size:23px}
+header p{margin:6px 0 0;color:#cbd5e1;font-size:13px}
+.profile{background:#263b70;padding:12px 18px;border-radius:9px}
+.layout{display:flex;min-height:85vh}
+aside{width:220px;background:#101c3a;color:#dbeafe;padding:25px 15px}
+aside h3{font-size:12px;color:#94a3b8;text-transform:uppercase}
+aside p{padding:12px;border-radius:7px;background:#20345f}
+main{flex:1;padding:30px;max-width:1250px;margin:auto;width:100%}
+.welcome{margin-bottom:25px}
+.welcome h2{margin:0 0 7px}
+.muted{color:#64748b;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-bottom:25px}
+.stat,.panel{background:white;border-radius:12px;padding:21px;box-shadow:0 3px 15px #1725540a}
+.stat small{color:#64748b}
+.stat h2{font-size:28px;margin:12px 0 0;color:#1d4ed8}
+.panel{margin-bottom:22px}
+.panel h3{margin-top:0}
+input{width:100%;padding:12px;border:1px solid #dbe2ee;border-radius:7px;margin:6px 0 14px;font-size:14px}
+button{border:0;border-radius:7px;padding:11px 16px;background:#2563eb;color:white;cursor:pointer;font-weight:600}
+button:hover{opacity:.88}
+.secondary{background:#64748b}
+.danger{background:#dc3545}
+.success{background:#0f8a65}
+.grid-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 15px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:14px;border-bottom:1px solid #edf0f5;font-size:13px}
+th{background:#f8fafc;color:#64748b}
+.actions{display:flex;gap:5px}
+.actions button{padding:8px 10px;font-size:12px}
+footer{text-align:center;padding:20px;color:#64748b;font-size:13px}
+#empty{text-align:center;color:#64748b;padding:25px}
+@media(max-width:650px){
+aside{display:none}
+main{padding:15px}
+.grid-form{grid-template-columns:1fr}
+header{padding:20px}
+}
+</style>
+</head>
+<body>
+<header>
+<div>
+<h1>Student Management System</h1>
+<p>Academic Records Administration Portal</p>
+</div>
+<div class="profile">Administrator: Festus Pokodou</div>
+</header>
+
+<div class="layout">
+<aside>
+<h3>Main Menu</h3>
+<p>▦ Dashboard</p>
+<p>♙ Student Records</p>
+<p>＋ Add Student</p>
+<h3>System</h3>
+<p>● Active</p>
+</aside>
+
+<main>
+<div class="welcome">
+<h2>Dashboard Overview</h2>
+<div class="muted">Manage student information efficiently and securely.</div>
+</div>
+
+<div class="stats">
+<div class="stat"><small>Total Students</small><h2 id="total">0</h2></div>
+<div class="stat"><small>Available Courses</small><h2 id="courses">0</h2></div>
+<div class="stat"><small>System Status</small><h2 style="color:#0f8a65">Active</h2></div>
+</div>
+
+<section class="panel">
+<h3 id="formTitle">＋ Register New Student</h3>
+<form id="studentForm">
+<div class="grid-form">
+<div>Full Name<input id="name" placeholder="Enter full name" required></div>
+<div>Registration Number<input id="reg" placeholder="e.g. STU001" required></div>
+<div>Course<input id="course" placeholder="e.g. Computer Science" required></div>
+<div>Email Address<input id="email" type="email" placeholder="student@email.com" required></div>
+</div>
+<button id="saveBtn">Save Student</button>
+<button type="button" class="secondary" id="cancel" onclick="resetForm()" hidden>Cancel</button>
+</form>
+</section>
+
+<section class="panel">
+<h3>Student Records</h3>
+<input id="search" placeholder="Search by name, registration number or course..." oninput="render()">
+<div class="table-wrap">
+<table>
+<thead><tr><th>Student Name</th><th>Reg Number</th><th>Course</th><th>Email</th><th>Actions</th></tr></thead>
+<tbody id="records"></tbody>
+</table>
+</div>
+<div id="empty">No student records available. Register your first student.</div>
+</section>
+</main>
+</div>
+
+<footer>
+Student Management System © 2026 | Designed and Developed by <strong>Festus Pokodou</strong>
+</footer>
+
+<script>
+let students=JSON.parse(localStorage.getItem("festusStudents")||"[]");
+let editing=null;
+const $=id=>document.getElementById(id);
+
+function save(){
+localStorage.setItem("festusStudents",JSON.stringify(students));
+}
+function safe(s){
+return String(s).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+function render(){
+let q=$("search").value.toLowerCase();
+let filtered=students.filter(s=>
+[s.name,s.reg,s.course,s.email].some(v=>v.toLowerCase().includes(q))
+);
+$("total").textContent=students.length;
+$("courses").textContent=new Set(students.map(s=>s.course.toLowerCase())).size;
+$("empty").hidden=filtered.length>0;
+$("records").innerHTML=filtered.map(s=>`
+<tr>
+<td><strong>${safe(s.name)}</strong></td>
+<td>${safe(s.reg)}</td>
+<td>${safe(s.course)}</td>
+<td>${safe(s.email)}</td>
+<td><div class="actions">
+<button class="success" onclick="editStudent('${s.id}')">Edit</button>
+<button class="danger" onclick="deleteStudent('${s.id}')">Delete</button>
+</div></td>
+</tr>`).join("");
+}
+$("studentForm").addEventListener("submit",e=>{
+e.preventDefault();
+let s={
+id:editing||crypto.randomUUID(),
+name:$("name").value.trim(),
+reg:$("reg").value.trim(),
+course:$("course").value.trim(),
+email:$("email").value.trim()
+};
+if(students.some(x=>x.reg.toLowerCase()===s.reg.toLowerCase()&&x.id!==editing)){
+alert("Registration number already exists.");
+return;
+}
+if(editing)students=students.map(x=>x.id===editing?s:x);
+else students.push(s);
+save();resetForm();render();
+});
+function editStudent(id){
+let s=students.find(x=>x.id===id);
+if(!s)return;
+editing=id;
+$("name").value=s.name;
+$("reg").value=s.reg;
+$("course").value=s.course;
+$("email").value=s.email;
+$("formTitle").textContent="Edit Student Details";
+$("saveBtn").textContent="Update Student";
+$("cancel").hidden=false;
+window.scrollTo({top:0,behavior:"smooth"});
+}
+function deleteStudent(id){
+if(confirm("Delete this student record?")){
+students=students.filter(x=>x.id!==id);
+save();render();
+}
+}
+function resetForm(){
+editing=null;
+$("studentForm").reset();
+$("formTitle").textContent="＋ Register New Student";
+$("saveBtn").textContent="Save Student";
+$("cancel").hidden=true;
+}
+render();
+</script>
+</body>
+</html>
